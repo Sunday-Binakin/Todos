@@ -6,7 +6,7 @@ public interface ITodoService
 {
     Task<IEnumerable<TodoDto>> GetAllTodosAsync();
     Task<TodoDto?> GetTodoByIdAsync(Guid id);
-    Task<TodoDto> CreateTodoAsync(CreateTodoDto todoDto);
-    Task UpdateTodoAsync(Guid id, UpdateTodoDto todoDto);
-    Task DeleteTodoAsync(Guid id);
+    Task<(TodoDto Todo, string Message)> CreateTodoAsync(CreateTodoDto todoDto);
+    Task<string> UpdateTodoAsync(Guid id, UpdateTodoDto todoDto);
+    Task<string> DeleteTodoAsync(Guid id);
 }

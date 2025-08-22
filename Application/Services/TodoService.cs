@@ -30,7 +30,8 @@ public class TodoService : ITodoService
     public async Task<TodoDto?> GetTodoByIdAsync(Guid id)
     {
         var todo = await _repository.GetByIdAsync(id);
-        if (todo == null) return null;
+        if (todo == null)
+            throw new KeyNotFoundException($"Todo with ID {id} was not found.");
         return new TodoDto
         {
             Id = todo.Id,
@@ -41,47 +42,61 @@ public class TodoService : ITodoService
         };
     }
 
-    public async Task<TodoDto> CreateTodoAsync(CreateTodoDto todoDto)
+    public async Task<(TodoDto Todo, string Message)> CreateTodoAsync(CreateTodoDto todoDto)
     {
         if (string.IsNullOrWhiteSpace(todoDto.Title))
-            throw new ArgumentException("Title cannot be empty", nameof(todoDto.Title));
+            throw new ArgumentException("Title is required and cannot be empty.", nameof(todoDto.Title));
+        if (todoDto.Title.Length > 255)
+            throw new ArgumentException("Title cannot exceed 255 characters.", nameof(todoDto.Title));
+        if (todoDto.DueDate.HasValue && todoDto.DueDate < DateTime.UtcNow)
+            throw new ArgumentException("Due date cannot be in the past.", nameof(todoDto.DueDate));
 
         var todo = new Todo
         {
             Title = todoDto.Title,
             IsCompleted = todoDto.IsCompleted,
             DueDate = todoDto.DueDate
-            // CreatedAt is set by DB default
         };
         await _repository.AddAsync(todo);
-        return new TodoDto
-        {
-            Id = todo.Id,
-            Title = todo.Title,
-            IsCompleted = todo.IsCompleted,
-            CreatedAt = todo.CreatedAt,
-            DueDate = todo.DueDate
-        };
+        return (
+            new TodoDto
+            {
+                Id = todo.Id,
+                Title = todo.Title,
+                IsCompleted = todo.IsCompleted,
+                CreatedAt = todo.CreatedAt,
+                DueDate = todo.DueDate
+            },
+            "Todo created successfully."
+        );
     }
 
-    public async Task UpdateTodoAsync(Guid id, UpdateTodoDto todoDto)
+    public async Task<string> UpdateTodoAsync(Guid id, UpdateTodoDto todoDto)
     {
         if (string.IsNullOrWhiteSpace(todoDto.Title))
-            throw new ArgumentException("Title cannot be empty", nameof(todoDto.Title));
+            throw new ArgumentException("Title is required and cannot be empty.", nameof(todoDto.Title));
+        if (todoDto.Title.Length > 255)
+            throw new ArgumentException("Title cannot exceed 255 characters.", nameof(todoDto.Title));
+        if (todoDto.DueDate.HasValue && todoDto.DueDate < DateTime.UtcNow)
+            throw new ArgumentException("Due date cannot be in the past.", nameof(todoDto.DueDate));
 
         var todo = await _repository.GetByIdAsync(id);
-        if (todo == null) throw new Exception("Todo not found");
+        if (todo == null)
+            throw new KeyNotFoundException($"Todo with ID {id} was not found.");
 
         todo.Title = todoDto.Title;
         todo.IsCompleted = todoDto.IsCompleted;
         todo.DueDate = todoDto.DueDate;
         await _repository.UpdateAsync(todo);
+        return "Todo updated successfully.";
     }
 
-    public async Task DeleteTodoAsync(Guid id)
+    public async Task<string> DeleteTodoAsync(Guid id)
     {
         var todo = await _repository.GetByIdAsync(id);
-        if (todo == null) throw new Exception("Todo not found");
+        if (todo == null)
+            throw new KeyNotFoundException($"Todo with ID {id} was not found.");
         await _repository.DeleteAsync(id);
+        return "Todo deleted successfully.";
     }
 }

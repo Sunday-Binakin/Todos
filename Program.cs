@@ -5,21 +5,12 @@ using ToDoApp.Application.Services;
 using ToDoApp.Infrastructure.Data;
 using ToDoApp.Infrastructure.Repositories;
 using ToDoApp.Infrastructure.Repositories.Interfaces;
+using ToDoApp.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services
 builder.Services.AddControllers();
-// Add CORS policy - THIS IS THE KEY FIX
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowAll", policy =>
-    {
-        policy.AllowAnyOrigin()
-            .AllowAnyMethod()
-            .AllowAnyHeader();
-    });
-});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
@@ -37,6 +28,13 @@ builder.Services.AddScoped<ITodoService, TodoService>();
 // Add OpenAPI
 builder.Services.AddOpenApi();
 
+// Add logging
+builder.Services.AddLogging(logging =>
+{
+    logging.AddConsole();
+    logging.AddDebug();
+});
+
 var app = builder.Build();
 
 // Configure pipeline
@@ -45,7 +43,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-app.UseCors("AllowAll");
+
+app.UseExceptionMiddleware();
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();

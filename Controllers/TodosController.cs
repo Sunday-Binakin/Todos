@@ -34,9 +34,20 @@ public class TodosController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<TodoDto>> GetById(Guid id)
     {
-        var todo = await _service.GetTodoByIdAsync(id);
-        if (todo == null) return NotFound();
-        return Ok(todo);
+        try
+        {
+            var todo = await _service.GetTodoByIdAsync(id);
+            return Ok(todo);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new ErrorResponse
+            {
+                Type = ex.GetType().Name,
+                Message = ex.Message,
+                StatusCode = StatusCodes.Status404NotFound
+            });
+        }
     }
 
     /// <summary>
@@ -45,17 +56,37 @@ public class TodosController : ControllerBase
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<TodoDto>> Create([FromBody] CreateTodoDto todoDto)
+    public async Task<ActionResult<SuccessResponse>> Create([FromBody] CreateTodoDto todoDto)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(new ErrorResponse
+            {
+                Type = "ValidationError",
+                Message = "Invalid input data. Please check the provided fields.",
+                StatusCode = StatusCodes.Status400BadRequest
+            });
+        }
+
         try
         {
-            var createdTodo = await _service.CreateTodoAsync(todoDto);
-            return CreatedAtAction(nameof(GetById), new { id = createdTodo.Id }, createdTodo);
+            var (createdTodo, message) = await _service.CreateTodoAsync(todoDto);
+            var response = new SuccessResponse
+            {
+                Message = message,
+                StatusCode = StatusCodes.Status201Created,
+                Data = createdTodo
+            };
+            return CreatedAtAction(nameof(GetById), new { id = createdTodo.Id }, response);
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(ex.Message);
+            return BadRequest(new ErrorResponse
+            {
+                Type = ex.GetType().Name,
+                Message = ex.Message,
+                StatusCode = StatusCodes.Status400BadRequest
+            });
         }
     }
 
@@ -63,20 +94,47 @@ public class TodosController : ControllerBase
     /// Updates an existing todo.
     /// </summary>
     [HttpPut("{id}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult> Update(Guid id, [FromBody] UpdateTodoDto todoDto)
+    public async Task<ActionResult<SuccessResponse>> Update(Guid id, [FromBody] UpdateTodoDto todoDto)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(new ErrorResponse
+            {
+                Type = "ValidationError",
+                Message = "Invalid input data. Please check the provided fields.",
+                StatusCode = StatusCodes.Status400BadRequest
+            });
+        }
+
         try
         {
-            await _service.UpdateTodoAsync(id, todoDto);
-            return Ok("Updated");
+            var message = await _service.UpdateTodoAsync(id, todoDto);
+            return Ok(new SuccessResponse
+            {
+                Message = message,
+                StatusCode = StatusCodes.Status200OK
+            });
         }
-        catch (Exception ex)
+        catch (ArgumentException ex)
         {
-            return NotFound(ex.Message);
+            return BadRequest(new ErrorResponse
+            {
+                Type = ex.GetType().Name,
+                Message = ex.Message,
+                StatusCode = StatusCodes.Status400BadRequest
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new ErrorResponse
+            {
+                Type = ex.GetType().Name,
+                Message = ex.Message,
+                StatusCode = StatusCodes.Status404NotFound
+            });
         }
     }
 
@@ -84,20 +142,27 @@ public class TodosController : ControllerBase
     /// Deletes a todo by ID.
     /// </summary>
     [HttpDelete("{id}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult> Delete(Guid id)
+    public async Task<ActionResult<SuccessResponse>> Delete(Guid id)
     {
         try
         {
-            await _service.DeleteTodoAsync(id);
-            return NoContent();
+            var message = await _service.DeleteTodoAsync(id);
+            return Ok(new SuccessResponse
+            {
+                Message = message,
+                StatusCode = StatusCodes.Status200OK
+            });
         }
-        catch (Exception ex)
+        catch (KeyNotFoundException ex)
         {
-            return NotFound(ex.Message);
+            return NotFound(new ErrorResponse
+            {
+                Type = ex.GetType().Name,
+                Message = ex.Message,
+                StatusCode = StatusCodes.Status404NotFound
+            });
         }
     }
 }
-
- 
