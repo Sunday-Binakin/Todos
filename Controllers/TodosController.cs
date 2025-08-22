@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using ToDoApp.Application.Interfaces;
 using ToDoApp.Domain.Dtos;
 
@@ -6,6 +7,7 @@ namespace ToDoApp.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[EnableRateLimiting("fixed")]
 public class TodosController : ControllerBase
 {
     private readonly ITodoService _service;
@@ -16,20 +18,35 @@ public class TodosController : ControllerBase
     }
 
     /// <summary>
-    /// Gets all todos.
+    /// Gets all todos with pagination.
     /// </summary>
     [HttpGet]
+    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any)]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<TodoDto>>> GetAll()
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<PagedResult<TodoDto>>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 10)
     {
-        var todos = await _service.GetAllTodosAsync();
-        return Ok(todos);
+        try
+        {
+            var result = await _service.GetAllTodosAsync(page, pageSize);
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new ErrorResponse
+            {
+                Type = ex.GetType().Name,
+                Message = ex.Message,
+                StatusCode = StatusCodes.Status400BadRequest
+            });
+        }
     }
 
     /// <summary>
     /// Gets a todo by ID.
     /// </summary>
     [HttpGet("{id}")]
+    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "id" })]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<TodoDto>> GetById(Guid id)

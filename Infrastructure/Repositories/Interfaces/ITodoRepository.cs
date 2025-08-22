@@ -4,7 +4,7 @@ namespace ToDoApp.Infrastructure.Repositories.Interfaces;
 
 public interface ITodoRepository
 {
-    Task<IEnumerable<Todo>> GetAllAsync();
+    Task<IQueryable<Todo>> GetAllAsync();
     Task<Todo?> GetByIdAsync(Guid id);
     Task AddAsync(Todo todo);
     Task UpdateAsync(Todo todo);

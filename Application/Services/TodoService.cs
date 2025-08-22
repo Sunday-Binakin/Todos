@@ -1,4 +1,5 @@
-﻿using ToDoApp.Application.Interfaces;
+﻿using Microsoft.EntityFrameworkCore;
+using ToDoApp.Application.Interfaces;
 using ToDoApp.Domain.Dtos;
 using ToDoApp.Domain.Entities;
 using ToDoApp.Infrastructure.Repositories.Interfaces;
@@ -14,17 +15,35 @@ public class TodoService : ITodoService
         _repository = repository;
     }
 
-    public async Task<IEnumerable<TodoDto>> GetAllTodosAsync()
+    public async Task<PagedResult<TodoDto>> GetAllTodosAsync(int page, int pageSize)
     {
-        var todos = await _repository.GetAllAsync();
-        return todos.Select(t => new TodoDto
+        if (page < 1)
+            throw new ArgumentException("Page number must be greater than 0.", nameof(page));
+        if (pageSize < 1 || pageSize > 100)
+            throw new ArgumentException("Page size must be between 1 and 100.", nameof(pageSize));
+
+        var query = await _repository.GetAllAsync();
+        var totalCount = query.Count();
+        var todos = query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(t => new TodoDto
+            {
+                Id = t.Id,
+                Title = t.Title,
+                IsCompleted = t.IsCompleted,
+                CreatedAt = t.CreatedAt,
+                DueDate = t.DueDate
+            })
+            .ToList();
+
+        return new PagedResult<TodoDto>
         {
-            Id = t.Id,
-            Title = t.Title,
-            IsCompleted = t.IsCompleted,
-            CreatedAt = t.CreatedAt,
-            DueDate = t.DueDate
-        });
+            Items = todos,
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize
+        };
     }
 
     public async Task<TodoDto?> GetTodoByIdAsync(Guid id)
@@ -67,7 +86,7 @@ public class TodoService : ITodoService
                 CreatedAt = todo.CreatedAt,
                 DueDate = todo.DueDate
             },
-            "Todo created successfully."
+            $"Todo '{todo.Title}' created successfully with ID {todo.Id}."
         );
     }
 
@@ -88,7 +107,7 @@ public class TodoService : ITodoService
         todo.IsCompleted = todoDto.IsCompleted;
         todo.DueDate = todoDto.DueDate;
         await _repository.UpdateAsync(todo);
-        return "Todo updated successfully.";
+        return $"Todo with ID {id} updated successfully.";
     }
 
     public async Task<string> DeleteTodoAsync(Guid id)
@@ -97,6 +116,6 @@ public class TodoService : ITodoService
         if (todo == null)
             throw new KeyNotFoundException($"Todo with ID {id} was not found.");
         await _repository.DeleteAsync(id);
-        return "Todo deleted successfully.";
+        return $"Todo with ID {id} deleted successfully.";
     }
 }

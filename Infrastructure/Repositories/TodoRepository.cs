@@ -14,9 +14,9 @@ public class TodoRepository : ITodoRepository
         _context = context;
     }
 
-    public async Task<IEnumerable<Todo>> GetAllAsync()
+    public async Task<IQueryable<Todo>> GetAllAsync()
     {
-        return await _context.Todos.ToListAsync();
+        return await Task.FromResult(_context.Todos.AsQueryable());
     }
 
     public async Task<Todo?> GetByIdAsync(Guid id)

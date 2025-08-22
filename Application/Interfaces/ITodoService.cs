@@ -4,7 +4,7 @@ namespace ToDoApp.Application.Interfaces;
 
 public interface ITodoService
 {
-    Task<IEnumerable<TodoDto>> GetAllTodosAsync();
+    Task<PagedResult<TodoDto>> GetAllTodosAsync(int page, int pageSize);
     Task<TodoDto?> GetTodoByIdAsync(Guid id);
     Task<(TodoDto Todo, string Message)> CreateTodoAsync(CreateTodoDto todoDto);
     Task<string> UpdateTodoAsync(Guid id, UpdateTodoDto todoDto);
